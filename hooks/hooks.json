@@ -1,0 +1,30 @@
+{
+  "description": "The /execute stop-gate judge and its background-task watchdog.",
+  "hooks": {
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/execute-goal.sh",
+            "timeout": 95
+          }
+        ]
+      },
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/execute-watchdog.sh",
+            "timeout": 960,
+            "asyncRewake": true,
+            "rewakeMessage": "/execute watchdog — a background task you were waiting on timed out:",
+            "rewakeSummary": "/execute: background task timed out — re-engaging"
+          }
+        ]
+      }
+    ]
+  }
+}

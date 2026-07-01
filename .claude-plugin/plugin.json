@@ -1,0 +1,13 @@
+{
+  "name": "claude-execute",
+  "version": "1.0.0",
+  "description": "A self-hosted, permanent /goal stop-gate for Claude Code — keeps working until a condition holds instead of stopping early.",
+  "author": {
+    "name": "FailSpy",
+    "url": "https://github.com/FailSpy"
+  },
+  "homepage": "https://github.com/FailSpy/claude-execute",
+  "repository": "https://github.com/FailSpy/claude-execute",
+  "license": "MIT",
+  "keywords": ["execute", "goal", "stop-hook", "autonomy", "persistence"]
+}

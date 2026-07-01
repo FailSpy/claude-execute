@@ -1,0 +1,26 @@
+{
+  "name": "claude-execute",
+  "owner": {
+    "name": "FailSpy"
+  },
+  "metadata": {
+    "description": "The /execute stop-gate plugin, self-hosted as its own marketplace.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "claude-execute",
+      "source": "./",
+      "description": "A self-hosted, permanent /goal stop-gate for Claude Code — keeps working until a condition holds instead of stopping early.",
+      "version": "1.0.0",
+      "author": {
+        "name": "FailSpy",
+        "url": "https://github.com/FailSpy"
+      },
+      "homepage": "https://github.com/FailSpy/claude-execute",
+      "license": "MIT",
+      "category": "productivity",
+      "keywords": ["execute", "goal", "stop-hook", "autonomy", "persistence"]
+    }
+  ]
+}
