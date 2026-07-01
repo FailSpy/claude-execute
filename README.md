@@ -91,7 +91,7 @@ armed (one `stat()` per stop) and a few cents + ~1-2s per stop while armed.
 | `commands/execute.md` | the `/execute` slash command |
 | `hooks/hooks.json` | registers the two Stop hooks below |
 | `hooks/execute-arm.sh` | arm / clear / status; holds `DEFAULT_CONDITION` and `STRICT_CONDITION` |
-| `hooks/execute-goal.sh` | the gated Stop-hook judge (replays the `/goal` evaluator) + compact-and-continue |
+| `hooks/execute-goal.sh` | the gated Stop-hook judge (replays the `/goal` evaluator) |
 | `hooks/execute-watchdog.sh` | `asyncRewake` Stop hook: a bounded "wait OR 15 min" background-task timer |
 | `~/.claude/execute-goals/<sid>.goal` / `.iter` / `.watchdog` | per-session condition + loop counter + watchdog lock (created at runtime, not part of this repo) |
 
@@ -109,22 +109,16 @@ resumed → no-op) or `EXECUTE_WATCHDOG_SECS` (default 900s / 15 min) of silence
 which case it force-wakes the model with a "check your background task" nudge — so a
 lost/orphaned notification can't strand the session indefinitely.
 
-## Compact-and-continue
+## No context-management — you're on your own for that
 
-When the judge says work is **not done** and either the live context is at/over
-`EXECUTE_COMPACT_TOKENS` (default 450000 tokens) or the model's last turn signals it wants a
-fresh/new session, the gate doesn't just nag "keep working" onto an oversized context or let
-the work bleed into a new session. Instead it directs the model to schedule two one-shot,
-session-only crons — `/compact <guidance>` then a plain-text "continue" — and go idle so the
-`/compact` can fire at turn-end (crons only fire when the REPL is idle). `/compact` does not
-rotate the session id, so this gate's per-session state file survives the compaction and
-keeps gating automatically; the second cron re-wakes the (now much smaller) session and work
-resumes. The whole mechanism is self-cleaning: one-shot crons auto-delete on fire, and the
-in-flight sentinel is cleared on the post-compact wake.
-
-This requires `CronCreate` to be available to the model (Claude Code's built-in scheduling
-tool) — no extra install needed, but if your Claude Code build doesn't have it, the model
-will fall back to a plain "keep working" nag instead of compacting.
+An earlier build of this gate tried to auto-compact an oversized context in place: on `ok:false`,
+if the live context was huge or the model signaled it wanted a fresh session, the gate directed
+the model to schedule a `/compact` via `CronCreate`. That relied on `CronCreate` being able to
+enqueue a `/compact` cron; Anthropic has since patched `CronCreate` to no longer allow that, so
+the mechanism doesn't work anymore and has been removed. On `ok:false` the gate now always just
+tells the model to keep working — it does not manage context size for you. If a long `/execute`
+push runs your context up, `/execute clear` and either `/compact` manually or start fresh, then
+re-arm.
 
 ## Tuning
 
@@ -135,7 +129,6 @@ will fall back to a plain "keep working" nag instead of compacting.
 - **Watchdog timer:** `EXECUTE_WATCHDOG_SECS` (default 900), `EXECUTE_WATCHDOG_SETTLE`
   (default 10), `EXECUTE_WATCHDOG_POLL` (default 20). Keep the `hooks.json` `timeout` on
   the watchdog hook (960s as shipped) above `EXECUTE_WATCHDOG_SECS`.
-- **Compact threshold:** `EXECUTE_COMPACT_TOKENS` (default 450000).
 
 ## Caveats
 

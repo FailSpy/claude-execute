@@ -10,10 +10,6 @@
 #   /execute clear|stop|off        -> disarm this session
 #   /execute status                -> show current goal + auto-continuation count
 #
-# (Compact-and-continue needs no re-arm here: /compact does NOT rotate the session_id, so the
-# per-session .goal survives compaction on disk and keeps gating automatically — see
-# execute-compact-continue.md.)
-#
 # Args: $1 = session id (from ${CLAUDE_SESSION_ID}). The goal / subcommand arrives on STDIN.
 
 SID="${1:-}"
@@ -28,11 +24,6 @@ DIR="$HOME/.claude/execute-goals"
 mkdir -p "$DIR"
 GOAL_FILE="$DIR/$SID.goal"
 ITER_FILE="$DIR/$SID.iter"
-
-# GC orphaned compact-and-continue sentinels (.compacting) left by dead sessions. Only this
-# short-lived transient is swept, and only when >1 day old, so a live armed session's .goal/.iter
-# are never touched. Best-effort; never fails the arm.
-find "$DIR" -maxdepth 1 -type f -name '*.compacting' -mtime +1 -delete 2>/dev/null || true
 
 if [ -z "$SID" ]; then
   echo "/execute: could not resolve \${CLAUDE_SESSION_ID}; stop-gate not armed."
@@ -61,7 +52,7 @@ first=$(printf '%s' "$ARGS" | tr '[:upper:]' '[:lower:]' | awk '{print $1}')
 
 case "$first" in
   clear|stop|off|reset|none|cancel)
-    rm -f "$GOAL_FILE" "$ITER_FILE" "$DIR/$SID.compacting"
+    rm -f "$GOAL_FILE" "$ITER_FILE"
     echo "✓ /execute disarmed for this session. The stop-gate is off — I'll stop normally now. No action needed."
     exit 0
     ;;
