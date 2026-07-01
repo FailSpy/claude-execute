@@ -1,6 +1,6 @@
 ---
-description: "Arm a per-session stop-gate that keeps working until a condition holds — a permanent, self-hosted /goal pointed (by default) at the execution protocol. Usage: /execute [<goal> | clear | status]"
-argument-hint: "[<goal> | clear | status]"
+description: "/goal for the lazy: arm a per-session stop-gate that blocks stopping until a condition holds. Bare /execute uses a ready-made no-abandoned-work policy (no condition to write); /execute <goal> behaves exactly like /goal <goal>. Usage: /execute [strict | <goal> | clear | status]"
+argument-hint: "[strict | <goal> | clear | status]"
 allowed-tools: Bash(*)
 ---
 

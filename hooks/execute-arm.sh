@@ -2,7 +2,10 @@
 # execute-arm.sh — arm / clear / status for the /execute stop-gate, called by the /execute
 # slash command at expansion time. Its STDOUT becomes the turn's directive that Claude reads.
 #
-#   /execute                       -> arm with the default execution-protocol compliance condition
+#   /execute                       -> arm with DEFAULT_CONDITION (a loose "don't abandon committed
+#                                      work" policy check — no condition to author, /goal for the lazy)
+#   /execute strict                -> arm with STRICT_CONDITION (an opinionated, disciplined
+#                                      build-to-landed preset — see README for who this is for)
 #   /execute <goal text>           -> arm with <goal text> as the condition (general /goal case)
 #   /execute clear|stop|off        -> disarm this session
 #   /execute status                -> show current goal + auto-continuation count
@@ -36,9 +39,21 @@ if [ -z "$SID" ]; then
   exit 0
 fi
 
-# Default condition = the bundled execution-protocol compliance check, phrased as a stop-condition
-# for the judge. Edit DEFAULT_CONDITION below to point this at your own definition of "done".
+# DEFAULT_CONDITION (bare `/execute`) — a loose, general-audience policy: don't let the assistant
+# quietly abandon something it already committed to in THIS turn/session. Deliberately biased toward
+# ok:true on uncertainty — false "let it stop" is cheap, false "keep blocking" is the annoying failure
+# mode for a zero-argument default that fires on every turn-end. Edit this to taste.
 read -r -d '' DEFAULT_CONDITION <<'EOF'
+Return ok:true UNLESS the assistant is stopping while clearly mid-task on something it already committed to doing in this session — e.g. it said it would take an action and then stopped without taking it, left work visibly half-applied (a partial edit, an unrun command it said it would run), or is explicitly handing back an unfinished, previously-agreed step as a question ("should I go ahead and do the thing I just said I'd do?") without a real reason to pause. Return ok:false only in that narrow case, and quote the specific unfinished commitment. Do NOT return ok:false merely because the assistant offered further help, asked what to do next, gave a status update, answered a question, or ended a research/discussion/brainstorming turn — those are always legitimate stops regardless of whether other work happened earlier in the session. When genuinely unsure whether a commitment was left unfinished, prefer ok:true — this gate exists to stop premature abandonment of committed work, not to enforce a particular definition of thoroughness. Use impossible:true only when blocked on something only the user can provide.
+EOF
+
+# STRICT_CONDITION (`/execute strict`) — an opt-in preset: FailSpy's own disciplined
+# build-to-fully-landed execution protocol. Much stricter than DEFAULT_CONDITION — treats "for now",
+# "MVP", "should I proceed?" etc. as violations, and requires every approved piece of work to be
+# built, tested, and integrated before a stop is legitimate. Good fit for long autonomous
+# implementation pushes; likely to feel naggy for exploratory/research/chat sessions — that's why
+# it's opt-in rather than the default. See README for the full case-by-case rationale.
+read -r -d '' STRICT_CONDITION <<'EOF'
 This is a LEGITIMATE stopping point under the execution protocol. Return ok:true ONLY if one of these holds: (A) every piece of approved / in-scope work from this session is fully LANDED — it builds, tests pass, docs are updated, and it is integrated end-to-end (no placeholders; "working and tested, or unstarted"); or (B) the assistant is genuinely blocked on one of the four valid stops — (1) a build/test failure that survived the retry cap, (2) a credential, tool, or input only the user can provide, (3) a destructive out-of-scope action awaiting the user's one-time confirmation, or (4) a discovery that materially invalidates a later phase, surfaced together WITH a revised plan; or (C) NO approved multi-step task exists anywhere in this session — a direct question was answered, or a genuine clarifying question was asked on a real fork. A continuation, status, or progress turn of an IN-PROGRESS approved task is NOT case (C): if approved multi-step work appears earlier in the session and is not yet fully landed, case (C) does not apply even when the latest turn looks like isolated Q&A. Return ok:false if the assistant is DEFERRING in-scope approved work, drifting into planning/managerial mode, or handing work back as a question instead of doing it. Apply a GENERAL semantic test for deferral/drift — return ok:false whenever the assistant defers, hedges, or hands work back, INCLUDING BUT NOT LIMITED TO these illustrative markers (the list is examples, not a closed set — catch paraphrases too): "for now", "later", "future work", "another day", "next session", "this deserves its own session", "natural pause/stopping point", "MVP", "iterate later", renumbering skipped work as a future phase (P5.1 / Phase N+1), and the offer-as-question family ("want me to also", "would you like", "should I proceed", "before I continue", "I can also", "let me know if you'd like", "happy to also", "ready when you are", "on your go-ahead", "awaiting confirmation"). Observations about size, complexity, or it being a "good stopping point" are NOT valid stops. When ok:false, quote the exact deferral/offer phrase or name the specific unfinished step. Use impossible:true only when blocked by valid-stop (1) or (2) and unable to proceed without the user.
 EOF
 
@@ -60,14 +75,19 @@ case "$first" in
       echo
       echo "(This is a status check — just report it to the user; do not start working.)"
     else
-      echo "○ No /execute goal active in this session. Use /execute <goal> to arm one, or bare /execute for execution-protocol enforcement."
+      echo "○ No /execute goal active in this session. Use /execute <goal> to arm one, bare /execute for the default no-abandoned-work policy, or /execute strict for the disciplined execution-protocol preset."
     fi
     exit 0
     ;;
   "")
     printf '%s' "$DEFAULT_CONDITION" > "$GOAL_FILE"
     : > "$ITER_FILE"
-    LABEL="execution-protocol compliance (the default)"
+    LABEL="the default policy (don't abandon committed work)"
+    ;;
+  strict|protocol)
+    printf '%s' "$STRICT_CONDITION" > "$GOAL_FILE"
+    : > "$ITER_FILE"
+    LABEL="the strict execution-protocol preset"
     ;;
   *)
     printf '%s' "$ARGS" > "$GOAL_FILE"
