@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/execute-goal.sh",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/execute-goal.sh",
             "timeout": 95
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/execute-watchdog.sh",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/execute-watchdog.sh",
             "timeout": 960,
             "asyncRewake": true,
             "rewakeMessage": "/execute watchdog — a background task you were waiting on timed out:",

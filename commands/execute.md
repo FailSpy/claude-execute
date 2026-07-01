@@ -5,7 +5,7 @@ allowed-tools: Bash(*)
 ---
 
 ```!
-${CLAUDE_PLUGIN_ROOT}/hooks/execute-arm.sh "${CLAUDE_SESSION_ID}" <<'__EXECUTE_ARGS_b7f3a9__'
+"${CLAUDE_PLUGIN_ROOT}"/hooks/execute-arm.sh "${CLAUDE_SESSION_ID}" <<'__EXECUTE_ARGS_b7f3a9__'
 $ARGUMENTS
 __EXECUTE_ARGS_b7f3a9__
 ```
